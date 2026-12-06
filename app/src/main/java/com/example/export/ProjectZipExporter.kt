@@ -137,8 +137,8 @@ object ProjectZipExporter {
               build-android:
                 runs-on: ubuntu-latest
                 steps:
-                  - uses: actions/checkout@v4
-                  - uses: actions/setup-java@v4
+                  - uses: actions/checkout@v5
+                  - uses: actions/setup-java@v5
                     with:
                       distribution: temurin
                       java-version: '17'
@@ -149,7 +149,7 @@ object ProjectZipExporter {
                   - run: flutter pub get
                   - run: flutter build apk --release
                   - run: flutter build appbundle --release
-                  - uses: actions/upload-artifact@v4
+                  - uses: actions/upload-artifact@v5
                     with:
                       name: android-release
                       path: |
@@ -159,7 +159,7 @@ object ProjectZipExporter {
               build-ios:
                 runs-on: macos-latest
                 steps:
-                  - uses: actions/checkout@v4
+                  - uses: actions/checkout@v5
                   - uses: subosito/flutter-action@v2
                     with:
                       channel: stable
@@ -179,17 +179,17 @@ object ProjectZipExporter {
               build-android:
                 runs-on: ubuntu-latest
                 steps:
-                  - uses: actions/checkout@v4
-                  - uses: actions/setup-node@v4
+                  - uses: actions/checkout@v5
+                  - uses: actions/setup-node@v5
                     with:
                       node-version: '20'
-                  - uses: actions/setup-java@v4
+                  - uses: actions/setup-java@v5
                     with:
                       distribution: temurin
                       java-version: '17'
                   - run: npm install
                   - run: cd android && chmod +x gradlew && ./gradlew assembleRelease bundleRelease
-                  - uses: actions/upload-artifact@v4
+                  - uses: actions/upload-artifact@v5
                     with:
                       name: android-release
                       path: |
