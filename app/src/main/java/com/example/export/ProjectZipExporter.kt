@@ -7,6 +7,7 @@ import androidx.core.content.FileProvider
 import com.example.R
 import com.example.model.AppProject
 import com.example.model.GeneratedFile
+import com.example.model.TargetFramework
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -109,11 +110,92 @@ object ProjectZipExporter {
                 appendLine("## Resumen de Compilación (APK / AAB / IPA)")
                 appendLine(project.buildConfigSummary)
             }
+            if (seenPaths.add(".github/workflows/build.yml")) {
+                zip.putNextEntry(ZipEntry("$rootSlug/.github/workflows/build.yml"))
+                zip.write(buildGithubWorkflowYaml(project).toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
             if (seenPaths.add("APPFORGE_MANIFEST.md")) {
                 zip.putNextEntry(ZipEntry("$rootSlug/APPFORGE_MANIFEST.md"))
                 zip.write(manifestNote.toByteArray(Charsets.UTF_8))
                 zip.closeEntry()
             }
+        }
+    }
+
+    fun buildGithubWorkflowYaml(project: AppProject): String {
+        return if (project.targetFramework == TargetFramework.FLUTTER) {
+            """
+            name: Build ${project.name} (APK & IPA)
+
+            on:
+              push:
+                branches: [ main, master ]
+              workflow_dispatch:
+
+            jobs:
+              build-android:
+                runs-on: ubuntu-latest
+                steps:
+                  - uses: actions/checkout@v4
+                  - uses: actions/setup-java@v4
+                    with:
+                      distribution: temurin
+                      java-version: '17'
+                  - uses: subosito/flutter-action@v2
+                    with:
+                      channel: stable
+                      cache: true
+                  - run: flutter pub get
+                  - run: flutter build apk --release
+                  - run: flutter build appbundle --release
+                  - uses: actions/upload-artifact@v4
+                    with:
+                      name: android-release
+                      path: |
+                        build/app/outputs/flutter-apk/*.apk
+                        build/app/outputs/bundle/release/*.aab
+
+              build-ios:
+                runs-on: macos-latest
+                steps:
+                  - uses: actions/checkout@v4
+                  - uses: subosito/flutter-action@v2
+                    with:
+                      channel: stable
+                  - run: flutter pub get
+                  - run: flutter build ios --release --no-codesign
+            """.trimIndent()
+        } else {
+            """
+            name: Build ${project.name} (APK & IPA)
+
+            on:
+              push:
+                branches: [ main, master ]
+              workflow_dispatch:
+
+            jobs:
+              build-android:
+                runs-on: ubuntu-latest
+                steps:
+                  - uses: actions/checkout@v4
+                  - uses: actions/setup-node@v4
+                    with:
+                      node-version: '20'
+                  - uses: actions/setup-java@v4
+                    with:
+                      distribution: temurin
+                      java-version: '17'
+                  - run: npm install
+                  - run: cd android && chmod +x gradlew && ./gradlew assembleRelease bundleRelease
+                  - uses: actions/upload-artifact@v4
+                    with:
+                      name: android-release
+                      path: |
+                        android/app/build/outputs/apk/release/*.apk
+                        android/app/build/outputs/bundle/release/*.aab
+            """.trimIndent()
         }
     }
 }

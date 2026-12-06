@@ -1224,6 +1224,9 @@ private fun BuildApkIpaTab(
     } else {
         "npx pod-install ios && eas build --platform ios --profile production"
     }
+    val githubYaml = remember(project.id, project.name, project.targetFramework) {
+        ProjectZipExporter.buildGithubWorkflowYaml(project)
+    }
 
     Column(
         modifier = Modifier
@@ -1273,6 +1276,14 @@ private fun BuildApkIpaTab(
                 onCopyCommand()
             }
         )
+        CommandCard(
+            title = "4. GitHub Actions (.github/workflows/build.yml)",
+            command = githubYaml,
+            onCopy = {
+                clipboard.setText(AnnotatedString(githubYaml))
+                onCopyCommand()
+            }
+        )
         Spacer(modifier = Modifier.height(76.dp))
     }
 }
@@ -1297,14 +1308,17 @@ private fun CommandCard(
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
                         text = command,
                         style = CodeTextStyle,
                         color = Color(0xFF38BDF8),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState())
+                            .padding(top = 6.dp)
                     )
                     IconButton(
                         onClick = onCopy,
