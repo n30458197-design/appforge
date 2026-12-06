@@ -1,0 +1,138 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAppProject(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.appIdea is string && data.appIdea.size() >= 1 && data.appIdea.size() <= 600 &&
+             data.framework in ['FLUTTER', 'REACT_NATIVE'] &&
+             data.packageId is string && data.packageId.size() >= 3 && data.packageId.size() <= 100 &&
+             data.packageId.matches('^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$') &&
+             data.primaryColorHex is string && data.primaryColorHex.size() >= 4 && data.primaryColorHex.size() <= 9 &&
+             data.primaryColorHex.matches('^#[0-9A-Fa-f]{6,8}$') &&
+             data.releaseStage in ['DRAFT', 'GENERATED', 'READY_FOR_STORE'] &&
+             data.screenNames is list && data.screenNames.size() <= 12 &&
+             (data.screenNames.size() == 0 || data.screenNames[0] is string) &&
+             data.features is list && data.features.size() <= 12 &&
+             (data.features.size() == 0 || data.features[0] is string) &&
+             data.buildConfigSummary is string && data.buildConfigSummary.size() <= 1500 &&
+             data.storeListingTitle is string && data.storeListingTitle.size() <= 60 &&
+             data.storeListingShortDesc is string && data.storeListingShortDesc.size() <= 120 &&
+             data.storeListingFullDesc is string && data.storeListingFullDesc.size() <= 2500 &&
+             data.privacyPolicyReady is bool &&
+             data.iconsReady is bool &&
+             data.signingKeyReady is bool &&
+             data.releaseTested is bool;
+    }
+
+    function isValidGeneratedFile(data) {
+      return data.projectId is string && isValidId(data.projectId) &&
+             data.filePath is string && data.filePath.size() >= 1 && data.filePath.size() <= 160 &&
+             data.language is string && data.language.size() >= 1 && data.language.size() <= 24 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 65000;
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(projectId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'appIdea', 'framework', 'packageId',
+                         'primaryColorHex', 'releaseStage', 'screenNames', 'features',
+                         'buildConfigSummary', 'storeListingTitle', 'storeListingShortDesc',
+                         'storeListingFullDesc', 'privacyPolicyReady', 'iconsReady',
+                         'signingKeyReady', 'releaseTested', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'appIdea', 'framework', 'packageId',
+                         'primaryColorHex', 'releaseStage', 'screenNames', 'features',
+                         'buildConfigSummary', 'storeListingTitle', 'storeListingShortDesc',
+                         'storeListingFullDesc', 'privacyPolicyReady', 'iconsReady',
+                         'signingKeyReady', 'releaseTested', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidAppProject(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       isValidAppProject(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'appIdea', 'framework', 'packageId', 'primaryColorHex',
+                           'releaseStage', 'screenNames', 'features', 'buildConfigSummary',
+                           'storeListingTitle', 'storeListingShortDesc', 'storeListingFullDesc',
+                           'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'releaseStage', 'storeListingTitle', 'storeListingShortDesc',
+                           'storeListingFullDesc', 'privacyPolicyReady', 'iconsReady',
+                           'signingKeyReady', 'releaseTested', 'updatedAt'
+                         ])
+                       );
+
+      match /files/{fileId} {
+        allow list: if isOwner(userId) && isValidId(projectId);
+        allow get, delete: if isOwner(userId) && isValidId(projectId) && isValidId(fileId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         isValidId(fileId) &&
+                         incoming().projectId == projectId &&
+                         incoming().keys().hasAll([
+                           'projectId', 'filePath', 'language', 'content', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'projectId', 'filePath', 'language', 'content', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidGeneratedFile(incoming()) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/projects/$(projectId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         isValidId(fileId) &&
+                         isValidGeneratedFile(incoming()) &&
+                         incoming().projectId == existing().projectId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'filePath', 'language', 'content', 'updatedAt'
+                         ]);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "AppForge",
+  "description": "Crea aplicaciones móviles sin programar, genera proyectos Flutter o React Native para APK/IPA y publícalas en la tienda.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

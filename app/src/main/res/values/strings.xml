@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">AppForge</string>
+    <string name="hero_banner_desc">Estudio visual de creación de aplicaciones móviles AppForge</string>
+    <string name="sign_in_google">Continuar con Google</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="export_zip_chooser">Exportar proyecto</string>
+</resources>

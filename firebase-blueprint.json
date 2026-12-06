@@ -1,0 +1,167 @@
+{
+  "entities": {
+    "AppProject": {
+      "title": "AppProject",
+      "description": "A no-code mobile app project targeting Flutter or React Native for APK/IPA builds and store publishing.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the project owner."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the app project (1-60 chars)."
+        },
+        "appIdea": {
+          "type": "string",
+          "description": "User prompt / description of the mobile app to generate (1-600 chars)."
+        },
+        "framework": {
+          "type": "string",
+          "enum": ["FLUTTER", "REACT_NATIVE"],
+          "description": "Target cross-platform framework."
+        },
+        "packageId": {
+          "type": "string",
+          "description": "Reverse-DNS package/bundle identifier (e.g. com.appforge.myapp)."
+        },
+        "primaryColorHex": {
+          "type": "string",
+          "description": "Primary brand color hex string (e.g. #FF6B35)."
+        },
+        "releaseStage": {
+          "type": "string",
+          "enum": ["DRAFT", "GENERATED", "READY_FOR_STORE"],
+          "description": "Current stage in the build and publishing workflow."
+        },
+        "screenNames": {
+          "type": "array",
+          "description": "List of generated screen names (max 12)."
+        },
+        "features": {
+          "type": "array",
+          "description": "Selected no-code modules and capabilities (max 12)."
+        },
+        "buildConfigSummary": {
+          "type": "string",
+          "description": "APK/AAB/IPA build pipeline notes."
+        },
+        "storeListingTitle": {
+          "type": "string",
+          "description": "Store listing title (max 60 chars)."
+        },
+        "storeListingShortDesc": {
+          "type": "string",
+          "description": "Store short summary (max 120 chars)."
+        },
+        "storeListingFullDesc": {
+          "type": "string",
+          "description": "Store full promotional description (max 2500 chars)."
+        },
+        "privacyPolicyReady": {
+          "type": "boolean",
+          "description": "Whether privacy policy & data safety declaration are ready."
+        },
+        "iconsReady": {
+          "type": "boolean",
+          "description": "Whether adaptive icons and store screenshots are ready."
+        },
+        "signingKeyReady": {
+          "type": "boolean",
+          "description": "Whether Android keystore / Apple provisioning profile is ready."
+        },
+        "releaseTested": {
+          "type": "boolean",
+          "description": "Whether release APK/IPA build has been tested."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "appIdea",
+        "framework",
+        "packageId",
+        "primaryColorHex",
+        "releaseStage",
+        "screenNames",
+        "features",
+        "buildConfigSummary",
+        "storeListingTitle",
+        "storeListingShortDesc",
+        "storeListingFullDesc",
+        "privacyPolicyReady",
+        "iconsReady",
+        "signingKeyReady",
+        "releaseTested",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GeneratedFile": {
+      "title": "GeneratedFile",
+      "description": "A generated source or configuration file belonging to an AppProject.",
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "description": "Parent AppProject document ID."
+        },
+        "filePath": {
+          "type": "string",
+          "description": "Relative file path inside the generated Flutter/RN project."
+        },
+        "language": {
+          "type": "string",
+          "description": "Syntax identifier (dart, tsx, yaml, json, gradle, plist, markdown)."
+        },
+        "content": {
+          "type": "string",
+          "description": "Full text content of the generated file."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "projectId",
+        "filePath",
+        "language",
+        "content",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": {
+        "$ref": "#/entities/AppProject"
+      },
+      "description": "User-owned no-code mobile app projects."
+    },
+    "/users/{userId}/projects/{projectId}/files/{fileId}": {
+      "schema": {
+        "$ref": "#/entities/GeneratedFile"
+      },
+      "description": "Generated source and build configuration files for a project."
+    }
+  }
+}
